@@ -1,0 +1,42 @@
+name: artwell-mvp
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: artwell
+      POSTGRES_USER: artwell
+      POSTGRES_PASSWORD: artwell
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U artwell -d artwell"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+
+  backend:
+    build:
+      context: ./backend
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/artwell
+      SPRING_DATASOURCE_USERNAME: artwell
+      SPRING_DATASOURCE_PASSWORD: artwell
+      APP_STORAGE_ROOT: /app/storage/xml
+    volumes:
+      - xml-storage:/app/storage/xml
+
+  frontend:
+    build:
+      context: ./frontend
+    depends_on:
+      - backend
+    ports:
+      - "8080:80"
+
+volumes:
+  postgres-data:
+  xml-storage:

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ConstructionDocument>
+    <Header>
+        <DocumentType>INPUT_CONTROL_ACT</DocumentType>
+        <DocumentNumber>IK-2026-0001</DocumentNumber>
+        <DocumentDate>2026-04-18</DocumentDate>
+    </Header>
+    <ConstructionObject>
+        <Code>OBJ-77</Code>
+        <Name>Жилой комплекс Северный</Name>
+        <Location>Москва, ул. Примерная, 10</Location>
+    </ConstructionObject>
+    <Participants>
+        <Participant>
+            <Role>Подрядчик</Role>
+            <Name>ООО СтройМонтаж</Name>
+        </Participant>
+        <Participant>
+            <Role>Заказчик</Role>
+            <Name>АО Девелопмент</Name>
+        </Participant>
+        <Participant>
+            <Role>Технадзор</Role>
+            <Name>ГБУ Стройконтроль</Name>
+        </Participant>
+    </Participants>
+</ConstructionDocument>

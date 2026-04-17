@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ConstructionDocument>
+    <Header>
+        <DocumentType>INPUT_CONTROL_ACT</DocumentType>
+        <DocumentNumber>IK-2026-0002</DocumentNumber>
+    </Header>
+    <ConstructionObject>
+        <Code>OBJ-91</Code>
+        <Name>Жилой комплекс Южный</Name>
+        <Location>Санкт-Петербург, пр. Тестовый, 8</Location>
+    </ConstructionObject>
+    <Participants>
+        <Participant>
+            <Role>Подрядчик</Role>
+            <Name>ООО Тестстрой</Name>
+        </Participant>
+    </Participants>
+</ConstructionDocument>
