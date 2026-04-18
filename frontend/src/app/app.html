@@ -1,245 +1,314 @@
-<div class="shell">
-  <section class="hero card">
-    <div class="hero__content">
-      <p class="eyebrow">ARTWELL XML CONTROL HUB</p>
-      <h1>Удобный MVP для загрузки, проверки и хранения строительных XML-документов</h1>
-      <p class="hero__lead">
-        Сервис валидирует XML по XSD, хранит оригиналы, создаёт версии и показывает аудит действий в одном окне.
-      </p>
-      <div class="hero__meta">
-        <span class="metric">
-          <strong>{{ documents().length }}</strong>
-          <span>документов</span>
-        </span>
-        <span class="metric">
-          <strong>{{ auditEvents().length }}</strong>
-          <span>событий в аудите</span>
-        </span>
-        <span class="metric">
-          <strong>{{ selectedDocument()?.currentVersionNumber ?? 0 }}</strong>
-          <span>активная версия</span>
-        </span>
+<div class="page-shell">
+  <p-toolbar styleClass="app-toolbar">
+    <ng-template #start>
+      <div class="brand-block">
+        <span class="brand-kicker">ALPHABET ARTWELLE</span>
+        <div>
+          <h1>Alphabet Artwelle</h1>
+          <p>Загрузка, валидация, версии и аудит в едином интерфейсе.</p>
+        </div>
       </div>
-    </div>
-    <div class="persona">
-      <h2>Контекст пользователя</h2>
-      <label>
-        <span>Имя пользователя</span>
-        <input type="text" [ngModel]="actorName()" (ngModelChange)="actorName.set($event)" />
-      </label>
-      <label>
-        <span>Роль</span>
-        <select [ngModel]="actorRole()" (ngModelChange)="actorRole.set($event); onActorChanged()">
-          <option value="CONTRACTOR">Подрядчик</option>
-          <option value="CUSTOMER">Заказчик</option>
-        </select>
-      </label>
-      <button class="secondary" type="button" (click)="onActorChanged()">Обновить контекст</button>
-    </div>
+    </ng-template>
+    <ng-template #end>
+      <p-button
+        label="Обновить данные"
+        icon="pi pi-refresh"
+        [outlined]="true"
+        (onClick)="refreshDashboard(selectedDocumentId())" />
+    </ng-template>
+  </p-toolbar>
+
+  <section class="hero-grid">
+    <p-card styleClass="overview-card">
+      <ng-template #title>Состояние MVP</ng-template>
+      <ng-template #content>
+        <div class="metrics-grid">
+          @for (metric of metricCards(); track metric.label) {
+            <article class="metric-tile">
+              <i [class]="metric.icon"></i>
+              <div>
+                <strong>{{ metric.value }}</strong>
+                <span>{{ metric.label }}</span>
+              </div>
+            </article>
+          }
+        </div>
+        <p class="overview-copy">
+          Рабочее пространство для загрузки строительных XML-документов, контроля версий и просмотра истории
+          действий по объектам.
+        </p>
+      </ng-template>
+    </p-card>
+
+    <p-card styleClass="context-card">
+      <ng-template #title>Контекст пользователя</ng-template>
+      <ng-template #content>
+        <div class="context-form">
+          <label class="field">
+            <span>Имя пользователя</span>
+            <input
+              pInputText
+              type="text"
+              [ngModel]="actorName()"
+              (ngModelChange)="actorName.set($event)"
+              placeholder="Например, contractor-demo" />
+          </label>
+
+          <label class="field">
+            <span>Роль</span>
+            <p-select
+              [options]="roleOptions"
+              optionLabel="label"
+              optionValue="value"
+              [ngModel]="actorRole()"
+              (ngModelChange)="onRoleChanged($event)"
+              appendTo="body"
+              placeholder="Выберите роль" />
+          </label>
+
+          <div class="context-actions">
+            <p-button label="Применить" icon="pi pi-check" (onClick)="onActorChanged()" />
+          </div>
+        </div>
+      </ng-template>
+    </p-card>
   </section>
 
-  <section class="workspace">
-    <aside class="card uploader">
-      <div class="section-title">
-        <div>
-          <p class="eyebrow">UPLOAD</p>
-          <h2>Загрузка XML</h2>
-        </div>
-        <button class="ghost" type="button" (click)="refreshDashboard(selectedDocumentId())">Обновить всё</button>
-      </div>
+  @if (errorMessage()) {
+    <p-message severity="error" styleClass="status-banner" [text]="errorMessage()" />
+  } @else {
+    <p-message severity="secondary" styleClass="status-banner" [text]="globalMessage()" />
+  }
 
-      <div class="upload-dropzone">
-        <input type="file" accept=".xml" (change)="onFileSelected($event)" />
-        <p class="upload-label">{{ selectedFile()?.name ?? 'Выберите XML-файл для проверки и загрузки' }}</p>
-        <p class="upload-hint">Для демо можно использовать файл из папки <code>sample-data</code>.</p>
-      </div>
+  <section class="dashboard-grid">
+    <p-card styleClass="upload-card">
+      <ng-template #title>Загрузка XML</ng-template>
+      <ng-template #subtitle>Подготовка и отправка файла в backend</ng-template>
+      <ng-template #content>
+        <input #fileInput class="hidden-file-input" type="file" accept=".xml" (change)="onFileSelected($event)" />
 
-      <button class="primary" type="button" [disabled]="isUploading()" (click)="uploadDocument()">
-        {{ isUploading() ? 'Загружаем...' : 'Загрузить документ' }}
-      </button>
-
-      @if (uploadResult(); as result) {
-        <div class="status-card" [ngClass]="statusTone(result.validationStatus)">
-          <div class="status-card__header">
-            <strong>{{ result.documentNumber }}</strong>
-            <span>v{{ result.versionNumber }}</span>
-          </div>
-          <p>{{ result.validationMessage }}</p>
-          <small>{{ result.objectName }} · {{ result.documentDate | date:'dd.MM.yyyy' }}</small>
-        </div>
-      }
-
-      <div class="message-bar" [class.message-bar--error]="!!errorMessage()">
-        {{ errorMessage() || globalMessage() }}
-      </div>
-
-      <div class="tips">
-        <h3>Что умеет MVP</h3>
-        <ul>
-          <li>XSD-валидация одного демонстрационного типа XML.</li>
-          <li>Автоматическая версионность по номеру документа.</li>
-          <li>Хранение оригинального XML и лента аудита.</li>
-        </ul>
-      </div>
-    </aside>
-
-    <section class="content-grid">
-      <div class="card documents-panel">
-        <div class="section-title">
-          <div>
-            <p class="eyebrow">DOCUMENTS</p>
-            <h2>Список документов</h2>
-          </div>
-          @if (isLoadingDashboard()) {
-            <span class="badge badge--loading">Загрузка...</span>
-          }
+        <div class="upload-actions">
+          <p-button
+            label="Выбрать XML"
+            icon="pi pi-folder-open"
+            [outlined]="true"
+            (onClick)="openFilePicker(fileInput)" />
+          <p-button
+            label="Очистить"
+            icon="pi pi-times"
+            severity="secondary"
+            [text]="true"
+            [disabled]="!selectedFile()"
+            (onClick)="clearSelectedFile(fileInput)" />
         </div>
 
-        @if (documents().length === 0 && !isLoadingDashboard()) {
-          <div class="empty-state">
-            <p>Документов пока нет.</p>
-            <small>После первой загрузки здесь появится карточка и история версий.</small>
-          </div>
-        } @else {
-          <div class="document-list">
-            @for (document of documents(); track document.id) {
-              <button
-                type="button"
-                class="document-row"
-                [class.document-row--active]="selectedDocumentId() === document.id"
-                (click)="openDocument(document.id)">
-                <div>
-                  <strong>{{ document.documentNumber }}</strong>
-                  <p>{{ document.objectName }}</p>
-                </div>
-                <div class="document-row__meta">
-                  <span class="badge">v{{ document.currentVersionNumber }}</span>
-                  <small>{{ document.currentDocumentDate | date:'dd.MM.yyyy' }}</small>
-                </div>
-              </button>
-            }
+        <div class="selected-file">
+          <span class="label">Выбранный файл</span>
+          <strong>{{ selectedFile()?.name ?? 'Файл пока не выбран' }}</strong>
+        </div>
+
+        <p-button
+          label="Загрузить документ"
+          icon="pi pi-upload"
+          [loading]="isUploading()"
+          [disabled]="!selectedFile()"
+          [fluid]="true"
+          (onClick)="uploadDocument(fileInput)" />
+
+        @if (uploadResult(); as result) {
+          <div class="result-card">
+            <div class="result-header">
+              <strong>{{ result.documentNumber }}</strong>
+              <p-tag [value]="'v' + result.versionNumber" severity="info" />
+            </div>
+            <p>{{ result.objectName }}</p>
+            <div class="result-meta">
+              <p-tag [value]="result.validationStatus" [severity]="tagSeverity(result.validationStatus)" />
+              <span>{{ result.documentDate | date:'dd.MM.yyyy' }}</span>
+            </div>
           </div>
         }
-      </div>
+      </ng-template>
+    </p-card>
 
-      <div class="card detail-panel">
-        <div class="section-title">
-          <div>
-            <p class="eyebrow">DETAILS</p>
-            <h2>Карточка документа</h2>
-          </div>
-          @if (selectedDocument(); as document) {
-            <span class="badge" [ngClass]="{
-              'badge--ok': statusTone(document.validationStatus) === 'ok',
-              'badge--error': statusTone(document.validationStatus) === 'error'
-            }">
-              {{ document.validationStatus }}
-            </span>
-          }
-        </div>
+    <p-card styleClass="documents-card">
+      <ng-template #title>Список документов</ng-template>
+      <ng-template #subtitle>Текущие документы и их активные версии</ng-template>
+      <ng-template #content>
+        <p-table
+          [value]="documents()"
+          [loading]="isLoadingDashboard()"
+          responsiveLayout="scroll"
+          size="small"
+          styleClass="app-table">
+          <ng-template #header>
+            <tr>
+              <th>Документ</th>
+              <th>Объект</th>
+              <th>Версия</th>
+              <th>Дата</th>
+              <th></th>
+            </tr>
+          </ng-template>
+          <ng-template #body let-document>
+            <tr>
+              <td>
+                <div class="cell-stack">
+                  <strong>{{ document.documentNumber }}</strong>
+                  <span>{{ document.documentType }}</span>
+                </div>
+              </td>
+              <td>{{ document.objectName }}</td>
+              <td><p-tag [value]="'v' + document.currentVersionNumber" severity="contrast" /></td>
+              <td>{{ document.currentDocumentDate | date:'dd.MM.yyyy' }}</td>
+              <td class="action-cell">
+                <p-button
+                  label="Открыть"
+                  size="small"
+                  [outlined]="selectedDocumentId() !== document.id"
+                  [severity]="selectedDocumentId() === document.id ? 'info' : undefined"
+                  (onClick)="openDocument(document.id)" />
+              </td>
+            </tr>
+          </ng-template>
+          <ng-template #emptymessage>
+            <tr>
+              <td colspan="5">Документы пока не загружены.</td>
+            </tr>
+          </ng-template>
+        </p-table>
+      </ng-template>
+    </p-card>
 
+    <p-card styleClass="details-card">
+      <ng-template #title>Карточка документа</ng-template>
+      <ng-template #subtitle>Детали активного документа и история версий</ng-template>
+      <ng-template #content>
         @if (isLoadingDocument()) {
-          <div class="empty-state">
-            <p>Загружаем карточку документа...</p>
+          <div class="loading-state">
+            <p-progressSpinner strokeWidth="4" />
+            <span>Загружаем карточку документа...</span>
           </div>
         } @else if (selectedDocument(); as document) {
-          <div class="detail-grid">
-            <div class="detail-block">
-              <span>Номер</span>
-              <strong>{{ document.documentNumber }}</strong>
+          <div class="detail-head">
+            <div>
+              <h2>{{ document.documentNumber }}</h2>
+              <p>{{ document.objectName }}</p>
             </div>
-            <div class="detail-block">
+            <div class="detail-tags">
+              <p-tag [value]="document.validationStatus" [severity]="tagSeverity(document.validationStatus)" />
+              <p-tag [value]="'v' + document.currentVersionNumber" severity="info" />
+            </div>
+          </div>
+
+          <div class="detail-grid">
+            <article>
               <span>Тип</span>
               <strong>{{ document.documentType }}</strong>
-            </div>
-            <div class="detail-block">
-              <span>Объект</span>
-              <strong>{{ document.objectName }}</strong>
-            </div>
-            <div class="detail-block">
+            </article>
+            <article>
               <span>Код объекта</span>
               <strong>{{ document.objectCode }}</strong>
-            </div>
-            <div class="detail-block">
+            </article>
+            <article>
               <span>Локация</span>
               <strong>{{ document.location }}</strong>
-            </div>
-            <div class="detail-block">
-              <span>Актуальная версия</span>
-              <strong>v{{ document.currentVersionNumber }}</strong>
-            </div>
+            </article>
+            <article>
+              <span>Последняя загрузка</span>
+              <strong>{{ document.uploadedAt | date:'dd.MM.yyyy HH:mm' }}</strong>
+            </article>
           </div>
 
-          <div class="validation-note">
-            <strong>Результат проверки:</strong>
-            <span>{{ document.validationMessage }}</span>
-          </div>
+          <p-divider />
 
-          <div class="participants">
-            <div class="section-title section-title--compact">
+          <section class="participants-section">
+            <div class="section-heading">
               <h3>Участники</h3>
+              <span>{{ document.participants.length }}</span>
             </div>
-            <div class="participant-list">
+            <div class="participants-grid">
               @for (participant of document.participants; track participant.name + participant.role) {
-                <article class="participant-chip">
+                <article class="participant-tile">
                   <strong>{{ participant.name }}</strong>
                   <span>{{ participant.role }}</span>
                 </article>
               }
             </div>
-          </div>
+          </section>
 
-          <div class="versions">
-            <div class="section-title section-title--compact">
+          <p-divider />
+
+          <section class="versions-section">
+            <div class="section-heading">
               <h3>История версий</h3>
+              <span>{{ versions().length }}</span>
             </div>
-            <div class="version-list">
-              @for (version of versions(); track version.id) {
-                <article class="version-card">
-                  <div>
-                    <strong>v{{ version.versionNumber }}</strong>
-                    <p>{{ version.documentDate | date:'dd.MM.yyyy' }} · {{ version.uploadedBy }}</p>
-                  </div>
-                  <div class="version-card__actions">
-                    <span class="badge" [ngClass]="{
-                      'badge--ok': statusTone(version.validationStatus) === 'ok',
-                      'badge--error': statusTone(version.validationStatus) === 'error'
-                    }">
-                      {{ version.validationStatus }}
-                    </span>
-                    <button class="secondary" type="button" (click)="download(version)">XML</button>
-                  </div>
-                </article>
-              }
-            </div>
-          </div>
+            <p-table [value]="versions()" responsiveLayout="scroll" size="small" styleClass="app-table compact-table">
+              <ng-template #header>
+                <tr>
+                  <th>Версия</th>
+                  <th>Дата</th>
+                  <th>Пользователь</th>
+                  <th>Статус</th>
+                  <th></th>
+                </tr>
+              </ng-template>
+              <ng-template #body let-version>
+                <tr>
+                  <td><p-tag [value]="'v' + version.versionNumber" severity="contrast" /></td>
+                  <td>{{ version.documentDate | date:'dd.MM.yyyy' }}</td>
+                  <td>{{ version.uploadedBy }}</td>
+                  <td><p-tag [value]="version.validationStatus" [severity]="tagSeverity(version.validationStatus)" /></td>
+                  <td class="action-cell">
+                    <p-button
+                      label="XML"
+                      icon="pi pi-download"
+                      size="small"
+                      [text]="true"
+                      (onClick)="download(version)" />
+                  </td>
+                </tr>
+              </ng-template>
+            </p-table>
+          </section>
         } @else {
           <div class="empty-state">
-            <p>Выберите документ из списка слева.</p>
+            <i class="pi pi-folder-open"></i>
+            <span>Выберите документ из списка, чтобы открыть карточку.</span>
           </div>
         }
-      </div>
+      </ng-template>
+    </p-card>
 
-      <div class="card audit-panel">
-        <div class="section-title">
-          <div>
-            <p class="eyebrow">AUDIT</p>
-            <h2>Лента событий</h2>
-          </div>
-        </div>
-        <div class="audit-list">
-          @for (event of auditEvents(); track event.id) {
-            <article class="audit-row">
-              <div class="audit-row__tag">{{ eventLabel(event.eventType) }}</div>
-              <div class="audit-row__body">
-                <strong>{{ event.username }}</strong>
-                <p>{{ event.details }}</p>
-                <small>{{ event.eventTime | date:'dd.MM.yyyy HH:mm:ss' }}</small>
-              </div>
-            </article>
-          }
-        </div>
-      </div>
-    </section>
+    <p-card styleClass="audit-card">
+      <ng-template #title>Аудит действий</ng-template>
+      <ng-template #subtitle>Последние события по загрузкам, просмотрам и скачиваниям</ng-template>
+      <ng-template #content>
+        <p-table [value]="auditEvents()" responsiveLayout="scroll" size="small" styleClass="app-table compact-table">
+          <ng-template #header>
+            <tr>
+              <th>Событие</th>
+              <th>Пользователь</th>
+              <th>Описание</th>
+              <th>Время</th>
+            </tr>
+          </ng-template>
+          <ng-template #body let-event>
+            <tr>
+              <td><p-tag [value]="eventLabel(event.eventType)" [severity]="eventSeverity(event.eventType)" /></td>
+              <td>{{ event.username }}</td>
+              <td>{{ event.details }}</td>
+              <td>{{ event.eventTime | date:'dd.MM.yyyy HH:mm:ss' }}</td>
+            </tr>
+          </ng-template>
+          <ng-template #emptymessage>
+            <tr>
+              <td colspan="4">Лента аудита пока пуста.</td>
+            </tr>
+          </ng-template>
+        </p-table>
+      </ng-template>
+    </p-card>
   </section>
 </div>

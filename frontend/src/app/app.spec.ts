@@ -1,16 +1,27 @@
-import { provideHttpClient } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { of } from 'rxjs';
 
 import { App } from './app';
+import { AppApiService } from './api';
 
 describe('App', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [App],
       providers: [
-        provideHttpClient(),
-        provideRouter([])
+        provideRouter([]),
+        {
+          provide: AppApiService,
+          useValue: {
+            listDocuments: () => of([]),
+            getAudit: () => of([]),
+            getDocument: () => of(null),
+            getVersions: () => of([]),
+            upload: () => of(null),
+            downloadVersion: () => of(null)
+          }
+        }
       ]
     }).compileComponents();
   });

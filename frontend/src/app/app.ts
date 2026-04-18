@@ -1,9 +1,19 @@
-import { DatePipe, NgClass } from '@angular/common';
+import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { forkJoin } from 'rxjs';
+import { ButtonModule } from 'primeng/button';
+import { CardModule } from 'primeng/card';
+import { DividerModule } from 'primeng/divider';
+import { InputTextModule } from 'primeng/inputtext';
+import { MessageModule } from 'primeng/message';
+import { ProgressSpinnerModule } from 'primeng/progressspinner';
+import { SelectModule } from 'primeng/select';
+import { TableModule } from 'primeng/table';
+import { TagModule } from 'primeng/tag';
+import { ToolbarModule } from 'primeng/toolbar';
 
 import {
   ActorContext,
@@ -18,9 +28,22 @@ import {
 
 @Component({
   selector: 'app-root',
-  imports: [FormsModule, DatePipe, NgClass],
+  imports: [
+    FormsModule,
+    DatePipe,
+    ButtonModule,
+    CardModule,
+    DividerModule,
+    InputTextModule,
+    MessageModule,
+    ProgressSpinnerModule,
+    SelectModule,
+    TableModule,
+    TagModule,
+    ToolbarModule
+  ],
   templateUrl: './app.html',
-  styleUrl: './app.scss',
+  styleUrl: './app.less',
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class App {
@@ -41,18 +64,28 @@ export class App {
   readonly isUploading = signal(false);
   readonly globalMessage = signal('Сервис готов к загрузке XML-документов.');
   readonly errorMessage = signal('');
+  readonly roleOptions = [
+    { label: 'Подрядчик', value: 'CONTRACTOR' as UserRole },
+    { label: 'Заказчик', value: 'CUSTOMER' as UserRole }
+  ];
+  readonly metricCards = computed(() => [
+    { label: 'Документов', value: this.documents().length, icon: 'pi pi-folder-open' },
+    { label: 'Событий аудита', value: this.auditEvents().length, icon: 'pi pi-history' },
+    { label: 'Активная версия', value: this.selectedDocument()?.currentVersionNumber ?? 0, icon: 'pi pi-clone' }
+  ]);
 
   readonly actor = computed<ActorContext>(() => ({
     username: this.actorName().trim() || 'contractor-demo',
     role: this.actorRole()
   }));
 
-  readonly selectedDocumentSummary = computed(() =>
-    this.documents().find((document) => document.id === this.selectedDocumentId()) ?? null
-  );
-
   constructor() {
     this.refreshDashboard();
+  }
+
+  onRoleChanged(role: UserRole): void {
+    this.actorRole.set(role);
+    this.onActorChanged();
   }
 
   onActorChanged(): void {
@@ -70,7 +103,17 @@ export class App {
     }
   }
 
-  uploadDocument(): void {
+  openFilePicker(input: HTMLInputElement): void {
+    input.click();
+  }
+
+  clearSelectedFile(input: HTMLInputElement): void {
+    input.value = '';
+    this.selectedFile.set(null);
+    this.globalMessage.set('Выбор XML-файла очищен.');
+  }
+
+  uploadDocument(input: HTMLInputElement): void {
     const file = this.selectedFile();
     if (!file) {
       this.errorMessage.set('Выберите XML-файл перед загрузкой.');
@@ -87,6 +130,7 @@ export class App {
           this.uploadResult.set(response);
           this.globalMessage.set(`Документ ${response.documentNumber} сохранён как версия ${response.versionNumber}.`);
           this.selectedFile.set(null);
+          input.value = '';
           this.isUploading.set(false);
           this.refreshDashboard(response.documentId);
         },
@@ -210,6 +254,31 @@ export class App {
         return 'Ошибка валидации';
       default:
         return eventType;
+    }
+  }
+
+  tagSeverity(status: string | null | undefined): 'success' | 'danger' | 'secondary' {
+    if (!status) {
+      return 'secondary';
+    }
+
+    return status === 'VALID' ? 'success' : 'danger';
+  }
+
+  eventSeverity(eventType: string): 'success' | 'warn' | 'info' | 'danger' | 'secondary' {
+    switch (eventType) {
+      case 'UPLOAD':
+        return 'success';
+      case 'NEW_VERSION':
+        return 'info';
+      case 'VIEW_DOCUMENT':
+        return 'secondary';
+      case 'DOWNLOAD_FILE':
+        return 'warn';
+      case 'VALIDATION_FAILED':
+        return 'danger';
+      default:
+        return 'secondary';
     }
   }
 
