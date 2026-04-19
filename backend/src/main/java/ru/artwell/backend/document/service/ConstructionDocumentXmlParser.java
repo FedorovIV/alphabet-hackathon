@@ -21,10 +21,15 @@ import ru.artwell.backend.document.model.ParticipantData;
 @Service
 public class ConstructionDocumentXmlParser {
 
+    private final DocumentBuilderFactory documentBuilderFactory;
+
+    public ConstructionDocumentXmlParser() {
+        this.documentBuilderFactory = DocumentBuilderFactory.newInstance();
+        this.documentBuilderFactory.setNamespaceAware(false);
+    }
+
     public ParsedConstructionDocument parse(byte[] xmlBytes) {
         try {
-            DocumentBuilderFactory documentBuilderFactory = DocumentBuilderFactory.newInstance();
-            documentBuilderFactory.setNamespaceAware(false);
             Document document = documentBuilderFactory.newDocumentBuilder()
                     .parse(new ByteArrayInputStream(xmlBytes));
 

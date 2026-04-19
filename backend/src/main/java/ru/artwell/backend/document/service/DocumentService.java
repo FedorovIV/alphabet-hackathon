@@ -1,7 +1,8 @@
 package ru.artwell.backend.document.service;
 
-import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import org.springframework.core.io.Resource;
@@ -142,9 +143,24 @@ public class DocumentService {
 
     @Transactional(readOnly = true)
     public List<DocumentSummaryResponse> listDocuments() {
-        return documentRepository.findAllByOrderByCreatedAtDesc().stream()
-                .map(this::toSummaryResponse)
-                .sorted(Comparator.comparing(DocumentSummaryResponse::uploadedAt).reversed())
+        List<DocumentEntity> documents = documentRepository.findAll();
+        if (documents.isEmpty()) {
+            return List.of();
+        }
+
+        List<Long> documentIds = documents.stream()
+                .map(DocumentEntity::getId)
+                .toList();
+
+        Map<Long, DocumentVersionEntity> latestVersionByDocumentId = new HashMap<>();
+        for (DocumentVersionEntity latestVersion : documentVersionRepository.findLatestVersionsByDocumentIds(documentIds)) {
+            latestVersionByDocumentId.put(latestVersion.getDocument().getId(), latestVersion);
+        }
+
+        return documents.stream()
+                .map(document -> toSummaryResponse(document, latestVersionByDocumentId.get(document.getId())))
+                .filter(java.util.Objects::nonNull)
+                .sorted(java.util.Comparator.comparing(DocumentSummaryResponse::uploadedAt).reversed())
                 .toList();
     }
 
@@ -202,8 +218,11 @@ public class DocumentService {
                 .orElseThrow(() -> new NotFoundException("У документа нет версий"));
     }
 
-    private DocumentSummaryResponse toSummaryResponse(DocumentEntity document) {
-        DocumentVersionEntity latestVersion = getLatestVersion(document.getId());
+    private DocumentSummaryResponse toSummaryResponse(DocumentEntity document, DocumentVersionEntity latestVersion) {
+        if (latestVersion == null) {
+            return null;
+        }
+
         return new DocumentSummaryResponse(
                 document.getId(),
                 document.getDocumentNumber(),
