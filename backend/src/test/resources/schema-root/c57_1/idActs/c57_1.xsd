@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+        targetNamespace="http://schemas.example.test/c57_1"
+        xmlns="http://schemas.example.test/c57_1"
+        elementFormDefault="qualified">
+
+    <xs:include schemaLocation="../common/document-common.xsd"/>
+
+    <xs:element name="ConstructionDocument">
+        <xs:complexType>
+            <xs:sequence>
+                <xs:element name="Header" type="headerType"/>
+                <xs:element name="ConstructionObject" type="constructionObjectType"/>
+                <xs:element name="Participants" type="participantsType"/>
+            </xs:sequence>
+        </xs:complexType>
+    </xs:element>
+</xs:schema>

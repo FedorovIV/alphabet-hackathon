@@ -17,7 +17,8 @@ services:
 
   backend:
     build:
-      context: ./backend
+      context: .
+      dockerfile: backend/Dockerfile
     depends_on:
       postgres:
         condition: service_healthy
@@ -26,6 +27,7 @@ services:
       SPRING_DATASOURCE_USERNAME: artwell
       SPRING_DATASOURCE_PASSWORD: artwell
       APP_STORAGE_ROOT: /app/storage/xml
+      APP_VALIDATION_SCHEMA_ROOT: /app/docs/xsd
     volumes:
       - xml-storage:/app/storage/xml
 

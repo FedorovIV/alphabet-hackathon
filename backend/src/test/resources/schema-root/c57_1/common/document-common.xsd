@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+        targetNamespace="http://schemas.example.test/c57_1"
+        xmlns="http://schemas.example.test/c57_1"
+        elementFormDefault="qualified">
+
+    <xs:complexType name="headerType">
+        <xs:sequence>
+            <xs:element name="DocumentType" type="xs:string"/>
+            <xs:element name="DocumentNumber" type="xs:string"/>
+            <xs:element name="DocumentDate" type="xs:date"/>
+        </xs:sequence>
+    </xs:complexType>
+
+    <xs:complexType name="constructionObjectType">
+        <xs:sequence>
+            <xs:element name="Code" type="xs:string"/>
+            <xs:element name="Name" type="xs:string"/>
+            <xs:element name="Location" type="xs:string"/>
+        </xs:sequence>
+    </xs:complexType>
+
+    <xs:complexType name="participantType">
+        <xs:sequence>
+            <xs:element name="Role" type="xs:string"/>
+            <xs:element name="Name" type="xs:string"/>
+        </xs:sequence>
+    </xs:complexType>
+
+    <xs:complexType name="participantsType">
+        <xs:sequence>
+            <xs:element name="Participant" type="participantType" maxOccurs="unbounded"/>
+        </xs:sequence>
+    </xs:complexType>
+</xs:schema>

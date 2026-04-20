@@ -26,4 +26,20 @@ class ConstructionDocumentXmlParserTest {
         assertThat(parsedDocument.participants().getFirst().role()).isEqualTo("Подрядчик");
         assertThat(parsedDocument.participants().getFirst().name()).isEqualTo("ООО СтройМонтаж");
     }
+
+    @Test
+    void extractsKeyFieldsFromNamespacedXmlDocument() {
+        ParsedConstructionDocument parsedDocument = parser.parse(
+                TestResourceReader.readBytes("samples/valid-document-namespaced.xml"));
+
+        assertThat(parsedDocument.documentType()).isEqualTo("INPUT_CONTROL_ACT");
+        assertThat(parsedDocument.documentNumber()).isEqualTo("IK-2026-0100");
+        assertThat(parsedDocument.documentDate()).hasToString("2026-04-18");
+        assertThat(parsedDocument.objectCode()).isEqualTo("OBJ-100");
+        assertThat(parsedDocument.objectName()).isEqualTo("Жилой комплекс Восточный");
+        assertThat(parsedDocument.location()).isEqualTo("Казань, ул. Схемная, 5");
+        assertThat(parsedDocument.participants()).hasSize(1);
+        assertThat(parsedDocument.participants().getFirst().role()).isEqualTo("Подрядчик");
+        assertThat(parsedDocument.participants().getFirst().name()).isEqualTo("ООО Проверка Схем");
+    }
 }

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ConstructionDocument xmlns="http://schemas.example.test/c57_1"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://schemas.example.test/c57_1 https://example.test/c57_1.xsd">
+    <Header>
+        <DocumentType>INPUT_CONTROL_ACT</DocumentType>
+        <DocumentNumber>IK-2026-0101</DocumentNumber>
+    </Header>
+    <ConstructionObject>
+        <Code>OBJ-101</Code>
+        <Name>Жилой комплекс Ошибка</Name>
+        <Location>Екатеринбург, ул. Тестовая, 1</Location>
+    </ConstructionObject>
+    <Participants>
+        <Participant>
+            <Role>Подрядчик</Role>
+            <Name>ООО Ошибка</Name>
+        </Participant>
+    </Participants>
+</ConstructionDocument>

@@ -7,8 +7,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.net.URISyntaxException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.Paths;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -42,6 +44,7 @@ class DocumentControllerIntegrationTest {
     @DynamicPropertySource
     static void registerProperties(DynamicPropertyRegistry registry) {
         registry.add("app.storage.root", () -> storageRoot.resolve("xml-storage").toString());
+        registry.add("app.validation.schema-root", DocumentControllerIntegrationTest::resolveSchemaRoot);
     }
 
     @Autowired
@@ -160,8 +163,34 @@ class DocumentControllerIntegrationTest {
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_XML));
     }
 
+    @Test
+    void uploadsNamespacedXmlUsingSchemaResolvedFromExternalCatalog() throws Exception {
+        mockMvc.perform(multipart("/api/documents/upload")
+                        .file(asMultipart("samples/valid-document-namespaced.xml", "namespaced.xml"))
+                        .header("X-User", "contractor-demo")
+                        .header("X-Role", "CONTRACTOR"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.documentNumber").value("IK-2026-0100"))
+                .andExpect(jsonPath("$.validationStatus").value("VALID"));
+
+        mockMvc.perform(get("/api/documents"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].documentNumber").value("IK-2026-0100"));
+    }
+
     private MockMultipartFile asMultipart(String resourcePath, String fileName) {
         return new MockMultipartFile("file", fileName, MediaType.APPLICATION_XML_VALUE,
                 TestResourceReader.readBytes(resourcePath));
+    }
+
+    private static String resolveSchemaRoot() {
+        try {
+            Path resourcePath = Paths.get(DocumentControllerIntegrationTest.class.getClassLoader()
+                    .getResource("schema-root")
+                    .toURI());
+            return resourcePath.toString();
+        } catch (URISyntaxException exception) {
+            throw new IllegalStateException("Не удалось определить путь до тестовых XSD", exception);
+        }
     }
 }
