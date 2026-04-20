@@ -121,7 +121,7 @@ def add_title_slide(prs):
     sp = subtitle_box.text_frame.paragraphs[0]
     sr = sp.add_run()
     sr.text = (
-        "Загрузка, XSD-валидация, хранение,\n"
+        "Загрузка, автоопределение XSD,\n"
         "версионность и аудит для кейса Artwell"
     )
     sr.font.name = "Aptos"
@@ -195,10 +195,11 @@ def add_solution_slide(prs):
         slide,
         [
             "Принимает XML через web-интерфейс и проверяет, что загружается именно `.xml` файл.",
-            "Выполняет XSD-валидацию и возвращает пользователю понятный результат: валиден документ или нет.",
+            "Выполняет XSD-валидацию и автоматически выбирает схему по `xsi:schemaLocation` или `xmlns`.",
+            "Поддерживает legacy XML без namespace через встроенную demo-схему.",
             "Парсит ключевые поля: номер документа, дату, объект строительства и участников.",
             "Сохраняет метаданные в PostgreSQL, а оригинальный XML — в отдельное файловое хранилище.",
-            "Показывает список документов, карточку, историю версий и аудит действий в одном dashboard.",
+            "Даёт пользователю встроенные XML-примеры и показывает документы, версии и аудит в одном dashboard.",
         ],
         top=1.8,
         height=5.0,
@@ -214,7 +215,7 @@ def add_architecture_slide(prs):
         (Inches(0.85), Inches(2.0), Inches(2.2), Inches(1.15), BLUE, "Frontend\nAngular 21 + PrimeNG"),
         (Inches(3.55), Inches(2.0), Inches(2.3), Inches(1.15), NAVY, "Backend\nSpring Boot 3.5"),
         (Inches(6.4), Inches(1.55), Inches(2.35), Inches(1.1), ACCENT, "PostgreSQL 16\nFlyway"),
-        (Inches(6.4), Inches(2.95), Inches(2.35), Inches(1.1), GREEN, "XML Storage\nDocker volume"),
+        (Inches(6.4), Inches(2.95), Inches(2.35), Inches(1.1), GREEN, "XML + XSD\nStorage & docs/xsd"),
         (Inches(9.3), Inches(2.0), Inches(2.45), Inches(1.15), RGBColor(120, 87, 171), "Audit + Versions\nСобытия и история"),
     ]
     for left, top, width, height, color, text in boxes:
@@ -252,7 +253,8 @@ def add_architecture_slide(prs):
     p.text = (
         "Запуск выполняется одной командой через docker compose. "
         "Frontend работает как единая точка входа, backend отвечает за валидацию, "
-        "парсинг, версионность и аудит, PostgreSQL хранит метаданные, а volume — исходные XML."
+        "автовыбор схемы, парсинг, версионность и аудит, PostgreSQL хранит метаданные, "
+        "а локальные каталоги — исходные XML и офлайн-комплекты XSD."
     )
     p.font.name = "Aptos"
     p.font.size = Pt(17)
@@ -268,12 +270,15 @@ def add_engineering_slide(prs):
         [
             "Версионность строится по `document_number`: повторная загрузка создаёт `v2`, `v3` и далее.",
             "Логический документ отделён от физической версии, поэтому карточка и история не смешиваются.",
+            "Валидация выбирает схему по `schemaLocation` или `xmlns`, а затем кэширует найденные XSD.",
+            "Поддерживаются namespaced XML и fallback на legacy-схему для старых demo-файлов.",
             "Участники хранятся в `participants_json`: это ускоряет разработку и сохраняет вложенные данные.",
             "Аудит покрывает загрузку, новую версию, просмотр карточки, скачивание XML и ошибки валидации.",
-            "XSD хранится локально в проекте, значит валидация не зависит от внешних ресурсов.",
+            "XSD-комплекты лежат локально, поэтому валидация не зависит от внешних ресурсов.",
         ],
-        top=1.8,
-        height=5.0,
+        top=1.72,
+        height=5.2,
+        font_size=18,
     )
 
 
@@ -283,17 +288,18 @@ def add_demo_slide(prs):
     add_header(slide, "Демо-сценарий", "Как решение показывать на защите")
 
     steps = [
-        ("1", "Загрузить `valid-document-v1.xml` от лица подрядчика."),
-        ("2", "Увидеть успешную валидацию и создание версии `v1`."),
+        ("1", "Открыть popup `Выбрать из имеющихся` и загрузить `valid-document-v1.xml`."),
+        ("2", "Увидеть успешную XSD-валидацию и создание версии `v1`."),
         ("3", "Открыть карточку документа и проверить список участников."),
         ("4", "Загрузить `valid-document-v2.xml` с тем же номером и получить `v2`."),
-        ("5", "Скачать исходный XML и показать ленту аудита."),
-        ("6", "Загрузить `invalid-document.xml` и показать контролируемую ошибку."),
+        ("5", "Показать загрузку namespaced XML с автоматическим выбором схемы."),
+        ("6", "Скачать исходный XML и показать ленту аудита."),
+        ("7", "Загрузить `invalid-document.xml` и показать контролируемую ошибку."),
     ]
 
     start_y = 1.85
     for index, (num, text) in enumerate(steps):
-        y = start_y + index * 0.72
+        y = start_y + index * 0.6
         circle = slide.shapes.add_shape(
             MSO_AUTO_SHAPE_TYPE.OVAL,
             Inches(0.95),
@@ -338,7 +344,7 @@ def add_demo_slide(prs):
 def add_ui_slide(prs):
     slide = prs.slides.add_slide(prs.slide_layouts[6])
     set_background(slide)
-    add_header(slide, "Интерфейс пользователя", "Единый dashboard для demo-flow")
+    add_header(slide, "Интерфейс пользователя", "Единый dashboard для demo-flow и встроенных примеров")
 
     if SCREENSHOT.exists():
         frame = slide.shapes.add_shape(
@@ -394,6 +400,7 @@ def add_ui_slide(prs):
         "контекст пользователя и роль",
         "метрики состояния MVP",
         "блок загрузки XML",
+        "popup встроенных XML-примеров",
         "список документов",
         "карточка и версии",
         "лента аудита",
@@ -432,11 +439,13 @@ def add_validation_slide(prs):
     r.font.color.rgb = NAVY
     for line in [
         "XSD-валидация позитивного и негативного XML",
+        "автовыбор схемы по `schemaLocation` и `xmlns`",
+        "поддержка namespaced XML",
         "Парсинг номера, даты, объекта и участников",
         "Создание нового документа",
         "Создание новой версии при совпадении номера",
-        "Аудит действий",
-        "Скачивание оригинального XML",
+        "Аудит действий и скачивание XML",
+        "Список встроенных XML-примеров",
     ]:
         p = frame.add_paragraph()
         p.text = line
@@ -466,8 +475,9 @@ def add_validation_slide(prs):
     r.font.color.rgb = NAVY
 
     facts = [
-        ("Frontend build", "успешно", GREEN),
-        ("Backend tests", "локально не выполнены: в окружении нет JDK compiler", RED),
+        ("Backend tests", "14/14, `docker run ... mvn test`", GREEN),
+        ("Frontend build", "успешно, production bundle собран", GREEN),
+        ("Integration tests", "7 сценариев API и файлового flow", GREEN),
         ("Docker entrypoint", "есть `docker-compose.yml` для полного стенда", BLUE),
     ]
     for label, status, color in facts:
@@ -475,9 +485,9 @@ def add_validation_slide(prs):
         p.text = f"{label}: {status}"
         p.bullet = True
         p.font.name = "Aptos"
-        p.font.size = Pt(15)
+        p.font.size = Pt(14)
         p.font.color.rgb = color if label != "Docker entrypoint" else TEXT
-        p.space_before = Pt(7)
+        p.space_before = Pt(6)
 
 
 def add_limits_slide(prs):
@@ -487,10 +497,10 @@ def add_limits_slide(prs):
     add_bullet_box(
         slide,
         [
-            "Решение покрывает один демонстрационный XML-профиль, а не весь набор схем Минстроя.",
-            "Локальная XSD в проекте упрощённая и заточена под demo-flow `ConstructionDocument`.",
+            "Решение ещё не покрывает полный каталог XML-документов Минстроя.",
+            "Для namespaced документов офлайн-комплекты XSD нужно заранее подготовить в `docs/xsd`.",
             "Роли пользователя передаются через заголовки, без полноценной авторизации и разграничения по объектам.",
-            "Парсер жёстко привязан к конкретной структуре XML, поэтому для масштабирования нужен реестр схем и обработчиков.",
+            "Парсер ключевых полей всё ещё привязан к структуре `ConstructionDocument`.",
         ],
         top=1.8,
         height=4.9,
@@ -504,7 +514,7 @@ def add_roadmap_slide(prs):
     add_bullet_box(
         slide,
         [
-            "Подключить реальные XSD-схемы Минстроя и поддержку нескольких типов документов.",
+            "Подключить больше реальных XSD-схем Минстроя и расширить каталог поддерживаемых документов.",
             "Добавить бизнес-валидацию, справочники объектов и поиск соответствия по данным контура.",
             "Реализовать нормальную авторизацию, роли и доступ по объектам строительства.",
             "Вынести обработку файлов в асинхронный pipeline и добавить уведомления о статусе.",
@@ -532,7 +542,8 @@ def add_summary_slide(prs):
     frame = summary.text_frame
     lines = [
         "Команда собрала рабочий end-to-end MVP под формат хакатона.",
-        "Решение уже закрывает базовый сценарий: загрузка, проверка, хранение, версии и аудит.",
+        "Решение уже закрывает базовый сценарий: загрузка, проверка, автоопределение схемы, хранение, версии и аудит.",
+        "Встроенные XML-примеры делают демо быстрым и воспроизводимым без ручной подготовки файлов.",
         "Архитектура разделена на UI, API, БД и файловое хранилище, поэтому её можно масштабировать дальше.",
     ]
     for idx, line in enumerate(lines):
