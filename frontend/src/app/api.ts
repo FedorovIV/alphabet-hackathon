@@ -76,6 +76,13 @@ export interface AuditEvent {
   eventTime: string;
 }
 
+export interface SampleDocument {
+  id: string;
+  fileName: string;
+  title: string;
+  description: string;
+}
+
 @Injectable({ providedIn: 'root' })
 export class AppApiService {
   private readonly http = inject(HttpClient);
@@ -110,6 +117,17 @@ export class AppApiService {
   getAudit(actor: ActorContext): Observable<AuditEvent[]> {
     return this.http.get<AuditEvent[]>('/api/audit', {
       headers: this.headers(actor)
+    });
+  }
+
+  listSampleDocuments(): Observable<SampleDocument[]> {
+    return this.http.get<SampleDocument[]>('/api/sample-documents');
+  }
+
+  downloadSampleDocument(sampleId: string): Observable<HttpResponse<Blob>> {
+    return this.http.get(`/api/sample-documents/${encodeURIComponent(sampleId)}/file`, {
+      observe: 'response',
+      responseType: 'blob'
     });
   }
 

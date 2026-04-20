@@ -3,10 +3,11 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { forkJoin } from 'rxjs';
+import { forkJoin, switchMap } from 'rxjs';
 import { ButtonModule } from 'primeng/button';
 import { CardModule } from 'primeng/card';
 import { DividerModule } from 'primeng/divider';
+import { DialogModule } from 'primeng/dialog';
 import { InputTextModule } from 'primeng/inputtext';
 import { MessageModule } from 'primeng/message';
 import { ProgressSpinnerModule } from 'primeng/progressspinner';
@@ -22,6 +23,7 @@ import {
   DocumentDetails,
   DocumentSummary,
   DocumentVersion,
+  SampleDocument,
   UploadResponse,
   UserRole
 } from './api';
@@ -34,6 +36,7 @@ import {
     ButtonModule,
     CardModule,
     DividerModule,
+    DialogModule,
     InputTextModule,
     MessageModule,
     ProgressSpinnerModule,
@@ -59,9 +62,13 @@ export class App {
   readonly versions = signal<DocumentVersion[]>([]);
   readonly auditEvents = signal<AuditEvent[]>([]);
   readonly uploadResult = signal<UploadResponse | null>(null);
+  readonly sampleDocuments = signal<SampleDocument[]>([]);
   readonly isLoadingDashboard = signal(true);
   readonly isLoadingDocument = signal(false);
   readonly isUploading = signal(false);
+  readonly isLoadingSamples = signal(false);
+  readonly isSampleDialogVisible = signal(false);
+  readonly pendingSampleAction = signal<string | null>(null);
   readonly globalMessage = signal('Сервис готов к загрузке XML-документов.');
   readonly errorMessage = signal('');
   readonly roleOptions = [
@@ -105,6 +112,15 @@ export class App {
 
   openFilePicker(input: HTMLInputElement): void {
     input.click();
+  }
+
+  openSampleDialog(): void {
+    this.isSampleDialogVisible.set(true);
+    this.loadSampleDocuments();
+  }
+
+  closeSampleDialog(): void {
+    this.isSampleDialogVisible.set(false);
   }
 
   clearSelectedFile(input: HTMLInputElement): void {
@@ -207,18 +223,60 @@ export class App {
       });
   }
 
+  downloadSample(sample: SampleDocument): void {
+    this.pendingSampleAction.set(this.sampleActionKey(sample.id, 'download'));
+    this.errorMessage.set('');
+
+    this.api.downloadSampleDocument(sample.id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (response) => {
+          this.pendingSampleAction.set(null);
+          const filename = this.extractFileName(response.headers.get('Content-Disposition')) ?? sample.fileName;
+          this.saveBlobResponse(response.body ?? new Blob(), filename);
+          this.globalMessage.set(`Скачан пример XML ${filename}.`);
+        },
+        error: (error: HttpErrorResponse) => {
+          this.pendingSampleAction.set(null);
+          this.handleError(error, 'Не удалось скачать пример XML.');
+        }
+      });
+  }
+
+  uploadSample(sample: SampleDocument): void {
+    this.pendingSampleAction.set(this.sampleActionKey(sample.id, 'upload'));
+    this.errorMessage.set('');
+
+    this.api.downloadSampleDocument(sample.id)
+      .pipe(
+        switchMap((response) => {
+          const filename = this.extractFileName(response.headers.get('Content-Disposition')) ?? sample.fileName;
+          const file = new File([response.body ?? new Blob()], filename, { type: 'application/xml' });
+          return this.api.upload(file, this.actor());
+        }),
+        takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (response) => {
+          this.pendingSampleAction.set(null);
+          this.uploadResult.set(response);
+          this.isSampleDialogVisible.set(false);
+          this.globalMessage.set(`Пример ${sample.fileName} загружен как версия ${response.versionNumber}.`);
+          this.refreshDashboard(response.documentId);
+        },
+        error: (error: HttpErrorResponse) => {
+          this.pendingSampleAction.set(null);
+          this.handleError(error, 'Не удалось загрузить пример XML.');
+        }
+      });
+  }
+
   download(version: DocumentVersion): void {
     this.api.downloadVersion(version.id, this.actor())
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (response) => {
           const filename = this.extractFileName(response.headers.get('Content-Disposition')) ?? version.originalFileName;
-          const url = URL.createObjectURL(response.body ?? new Blob());
-          const anchor = document.createElement('a');
-          anchor.href = url;
-          anchor.download = filename;
-          anchor.click();
-          URL.revokeObjectURL(url);
+          this.saveBlobResponse(response.body ?? new Blob(), filename);
           this.globalMessage.set(`Скачан файл ${filename}.`);
           this.api.getAudit(this.actor())
             .pipe(takeUntilDestroyed(this.destroyRef))
@@ -282,9 +340,42 @@ export class App {
     }
   }
 
+  isSampleActionLoading(sampleId: string, action: 'download' | 'upload'): boolean {
+    return this.pendingSampleAction() === this.sampleActionKey(sampleId, action);
+  }
+
+  private loadSampleDocuments(): void {
+    this.isLoadingSamples.set(true);
+    this.api.listSampleDocuments()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (documents) => {
+          this.sampleDocuments.set(documents);
+          this.isLoadingSamples.set(false);
+        },
+        error: (error: HttpErrorResponse) => {
+          this.isLoadingSamples.set(false);
+          this.handleError(error, 'Не удалось загрузить список примеров XML.');
+        }
+      });
+  }
+
   private handleError(error: HttpErrorResponse, fallbackMessage: string): void {
     const backendMessage = typeof error.error?.message === 'string' ? error.error.message : null;
     this.errorMessage.set(backendMessage ?? fallbackMessage);
+  }
+
+  private sampleActionKey(sampleId: string, action: 'download' | 'upload'): string {
+    return `${sampleId}:${action}`;
+  }
+
+  private saveBlobResponse(blob: Blob, filename: string): void {
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = filename;
+    anchor.click();
+    URL.revokeObjectURL(url);
   }
 
   private extractFileName(contentDisposition: string | null): string | null {

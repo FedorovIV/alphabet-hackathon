@@ -28,6 +28,7 @@ services:
       SPRING_DATASOURCE_PASSWORD: artwell
       APP_STORAGE_ROOT: /app/storage/xml
       APP_VALIDATION_SCHEMA_ROOT: /app/docs/xsd
+      APP_SAMPLE_DOCUMENTS_ROOT: /app/sample-data
     volumes:
       - xml-storage:/app/storage/xml
 

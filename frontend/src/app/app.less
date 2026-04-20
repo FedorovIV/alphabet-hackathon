@@ -140,7 +140,8 @@
 .upload-actions,
 .result-meta,
 .detail-tags,
-.section-heading {
+.section-heading,
+.sample-actions {
   display: flex;
   gap: 0.75rem;
 }
@@ -174,9 +175,11 @@
 
 .selected-file,
 .result-card,
+.sample-item,
 .participant-tile,
 .detail-grid article,
-.empty-state {
+.empty-state,
+.dialog-empty-state {
   border: 1px solid var(--p-content-border-color);
   border-radius: 1rem;
   background: color-mix(in srgb, var(--p-surface-0), var(--p-primary-50) 14%);
@@ -204,6 +207,41 @@
     margin: 0;
     color: var(--p-surface-700);
   }
+}
+
+.samples-list {
+  display: grid;
+  gap: 0.9rem;
+}
+
+.sample-item {
+  display: grid;
+  gap: 1rem;
+  padding: 1rem 1.1rem;
+}
+
+.sample-copy {
+  display: grid;
+  gap: 0.3rem;
+
+  strong {
+    font-size: 1rem;
+  }
+
+  span {
+    color: var(--p-surface-500);
+    font-size: 0.85rem;
+  }
+
+  p {
+    margin: 0.15rem 0 0;
+    color: var(--p-surface-700);
+  }
+}
+
+.sample-actions {
+  justify-content: flex-end;
+  flex-wrap: wrap;
 }
 
 .result-header,
@@ -259,7 +297,9 @@
 }
 
 .loading-state,
-.empty-state {
+.empty-state,
+.dialog-loading-state,
+.dialog-empty-state {
   display: grid;
   justify-items: center;
   gap: 0.85rem;
@@ -267,7 +307,8 @@
   color: var(--p-surface-600);
 }
 
-.empty-state i {
+.empty-state i,
+.dialog-empty-state i {
   font-size: 1.5rem;
   color: var(--p-primary-500);
 }
@@ -334,7 +375,8 @@
   .result-header,
   .detail-head,
   .upload-actions,
-  .result-meta {
+  .result-meta,
+  .sample-actions {
     flex-direction: column;
     align-items: stretch;
   }

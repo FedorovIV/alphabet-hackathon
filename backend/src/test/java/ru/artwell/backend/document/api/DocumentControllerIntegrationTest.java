@@ -41,10 +41,14 @@ class DocumentControllerIntegrationTest {
     @TempDir
     static Path storageRoot;
 
+    @TempDir
+    static Path sampleDocumentsRoot;
+
     @DynamicPropertySource
     static void registerProperties(DynamicPropertyRegistry registry) {
         registry.add("app.storage.root", () -> storageRoot.resolve("xml-storage").toString());
         registry.add("app.validation.schema-root", DocumentControllerIntegrationTest::resolveSchemaRoot);
+        registry.add("app.sample-documents.root", () -> sampleDocumentsRoot.toString());
     }
 
     @Autowired
@@ -69,6 +73,13 @@ class DocumentControllerIntegrationTest {
         documentRepository.deleteAll();
         appUserRepository.deleteAll();
         Files.createDirectories(storageRoot.resolve("xml-storage"));
+        Files.createDirectories(sampleDocumentsRoot);
+        Files.write(sampleDocumentsRoot.resolve("valid-document-v1.xml"),
+                TestResourceReader.readBytes("samples/valid-document-v1.xml"));
+        Files.write(sampleDocumentsRoot.resolve("valid-document-v2.xml"),
+                TestResourceReader.readBytes("samples/valid-document-v2.xml"));
+        Files.write(sampleDocumentsRoot.resolve("invalid-document.xml"),
+                TestResourceReader.readBytes("samples/invalid-document.xml"));
     }
 
     @Test
@@ -161,6 +172,26 @@ class DocumentControllerIntegrationTest {
                 .andExpect(header().string("Content-Disposition",
                         org.hamcrest.Matchers.containsString("filename=\"v1.xml\"")))
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_XML));
+    }
+
+    @Test
+    void listsAvailableSampleDocuments() throws Exception {
+        mockMvc.perform(get("/api/sample-documents"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].id").value("valid-document-v1.xml"))
+                .andExpect(jsonPath("$[0].title").value("Валидный XML, версия 1"))
+                .andExpect(jsonPath("$[1].id").value("valid-document-v2.xml"))
+                .andExpect(jsonPath("$[2].id").value("invalid-document.xml"));
+    }
+
+    @Test
+    void downloadsSampleDocument() throws Exception {
+        mockMvc.perform(get("/api/sample-documents/valid-document-v1.xml/file"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Content-Disposition",
+                        org.hamcrest.Matchers.containsString("filename=\"valid-document-v1.xml\"")))
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_XML))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("IK-2026-0001")));
     }
 
     @Test

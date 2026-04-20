@@ -94,6 +94,12 @@
             [outlined]="true"
             (onClick)="openFilePicker(fileInput)" />
           <p-button
+            label="Выбрать из имеющихся"
+            icon="pi pi-database"
+            severity="secondary"
+            [outlined]="true"
+            (onClick)="openSampleDialog()" />
+          <p-button
             label="Очистить"
             icon="pi pi-times"
             severity="secondary"
@@ -312,3 +318,55 @@
     </p-card>
   </section>
 </div>
+
+<p-dialog
+  header="Готовые XML-примеры"
+  [modal]="true"
+  [draggable]="false"
+  [resizable]="false"
+  [dismissableMask]="true"
+  [visible]="isSampleDialogVisible()"
+  [style]="{ width: 'min(46rem, calc(100vw - 2rem))' }"
+  styleClass="samples-dialog"
+  (visibleChange)="isSampleDialogVisible.set($event)">
+  @if (isLoadingSamples()) {
+    <div class="dialog-loading-state">
+      <p-progressSpinner strokeWidth="4" />
+      <span>Загружаем список примеров...</span>
+    </div>
+  } @else if (sampleDocuments().length) {
+    <div class="samples-list">
+      @for (sample of sampleDocuments(); track sample.id) {
+        <article class="sample-item">
+          <div class="sample-copy">
+            <strong>{{ sample.title }}</strong>
+            <span>{{ sample.fileName }}</span>
+            <p>{{ sample.description }}</p>
+          </div>
+
+          <div class="sample-actions">
+            <p-button
+              label="Скачать XML"
+              icon="pi pi-download"
+              severity="secondary"
+              [outlined]="true"
+              [loading]="isSampleActionLoading(sample.id, 'download')"
+              [disabled]="pendingSampleAction() !== null && !isSampleActionLoading(sample.id, 'download')"
+              (onClick)="downloadSample(sample)" />
+            <p-button
+              label="Загрузить в систему"
+              icon="pi pi-upload"
+              [loading]="isSampleActionLoading(sample.id, 'upload')"
+              [disabled]="pendingSampleAction() !== null && !isSampleActionLoading(sample.id, 'upload')"
+              (onClick)="uploadSample(sample)" />
+          </div>
+        </article>
+      }
+    </div>
+  } @else {
+    <div class="dialog-empty-state">
+      <i class="pi pi-inbox"></i>
+      <span>Примеры XML пока не найдены.</span>
+    </div>
+  }
+</p-dialog>

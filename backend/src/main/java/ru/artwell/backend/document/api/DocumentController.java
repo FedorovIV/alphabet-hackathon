@@ -16,6 +16,8 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 import ru.artwell.backend.audit.api.AuditLogResponse;
+import ru.artwell.backend.document.service.SampleDocumentService;
+import ru.artwell.backend.document.service.SampleDocumentService.SampleDocumentFile;
 import ru.artwell.backend.document.service.DocumentService;
 import ru.artwell.backend.document.service.DocumentService.VersionDownload;
 
@@ -24,9 +26,11 @@ import ru.artwell.backend.document.service.DocumentService.VersionDownload;
 public class DocumentController {
 
     private final DocumentService documentService;
+    private final SampleDocumentService sampleDocumentService;
 
-    public DocumentController(DocumentService documentService) {
+    public DocumentController(DocumentService documentService, SampleDocumentService sampleDocumentService) {
         this.documentService = documentService;
+        this.sampleDocumentService = sampleDocumentService;
     }
 
     @PostMapping(path = "/documents/upload", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -71,5 +75,20 @@ public class DocumentController {
     @GetMapping("/audit")
     public List<AuditLogResponse> audit() {
         return documentService.recentAudit();
+    }
+
+    @GetMapping("/sample-documents")
+    public List<SampleDocumentResponse> listSampleDocuments() {
+        return sampleDocumentService.list();
+    }
+
+    @GetMapping("/sample-documents/{sampleId}/file")
+    public ResponseEntity<Resource> downloadSampleDocument(@PathVariable String sampleId) {
+        SampleDocumentFile sampleDocument = sampleDocumentService.load(sampleId);
+        return ResponseEntity.ok()
+                .contentType(MediaType.APPLICATION_XML)
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        "attachment; filename=\"" + sampleDocument.fileName() + "\"")
+                .body(sampleDocument.resource());
     }
 }
